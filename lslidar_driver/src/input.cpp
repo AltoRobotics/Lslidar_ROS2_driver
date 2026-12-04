@@ -1,7 +1,6 @@
 #include "lslidar_driver/input.h"
 #include <cmath>
 
-extern volatile sig_atomic_t flag;
 namespace lslidar_driver {
 ////////////////////////////////////////////////////////////////////////
 // Input base class implementation
@@ -95,7 +94,7 @@ namespace lslidar_driver {
 
         sockaddr_in sender_address{};
         socklen_t sender_address_len = sizeof(sender_address);
-        while (flag == 1) {
+        while (rclcpp::ok()) {
             // Receive packets that should now be available from the
             // socket using a blocking read.
             // poll() until input available
@@ -129,8 +128,10 @@ namespace lslidar_driver {
             }
         }
 
-        if (flag == 0) {
-            throw std::runtime_error("Signal received, process terminated.");
+        // Shutting down: tell the caller there is no packet (an exception here, in a reader
+        // thread, aborted the process)
+        if (!rclcpp::ok()) {
+            return -1;
         }
 
         return 0;
@@ -192,7 +193,7 @@ namespace lslidar_driver {
         struct pcap_pkthdr *header;
         const u_char *pkt_data;
 
-        while (flag == 1) {
+        while (rclcpp::ok()) {
             int res;
             if ((res = pcap_next_ex(pcap_, &header, &pkt_data)) >= 0) {
                 // Skip packets not for the correct port and from the
@@ -235,8 +236,10 @@ namespace lslidar_driver {
             empty_ = true;  // maybe the file disappeared?
         }                 // loop back and try again
 
-        if (flag == 0) {
-            throw std::runtime_error("Signal received, process terminated.");
+        // Shutting down: tell the caller there is no packet (an exception here, in a reader
+        // thread, aborted the process)
+        if (!rclcpp::ok()) {
+            return -1;
         }
         
   		return 0;

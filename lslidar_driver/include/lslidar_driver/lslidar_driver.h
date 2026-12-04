@@ -198,7 +198,12 @@ public:
 
   LslidarDriver(const rclcpp::NodeOptions &options);
 
-  virtual ~LslidarDriver() {}
+  // The reader threads stop when rclcpp::ok() is false (after rclcpp::shutdown()): a joinable
+  // std::thread destroyed without join aborts the process
+  virtual ~LslidarDriver() {
+    if (poll_thread_ && poll_thread_->joinable()) poll_thread_->join();
+    if (difop_thread_ && difop_thread_->joinable()) difop_thread_->join();
+  }
 
   bool checkPacketValidity(lslidar_msgs::msg::LslidarPacket::UniquePtr &packet);
 
